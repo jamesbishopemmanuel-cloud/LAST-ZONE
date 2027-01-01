@@ -1,0 +1,72 @@
+name: Unity Android Build
+
+on:
+  push:
+    branches: [unity-migration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: last-zone-unity-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-check:
+    name: Source and project checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required Unity project files
+        run: |
+          test -f ProjectSettings/ProjectVersion.txt
+          test -f Packages/manifest.json
+          test -f Assets/Scripts/LastZoneBootstrap.cs
+          test -f Assets/Editor/LastZoneAndroidBuild.cs
+          python -m json.tool Packages/manifest.json >/dev/null
+          grep -q '6000.0.23f1' ProjectSettings/ProjectVersion.txt
+          echo "Required files and package manifest are valid."
+
+  android-build:
+    name: Build Android ARM64 APK
+    needs: source-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Check Unity license configuration
+        id: license
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::APK build blocked: add UNITY_LICENSE to repository Actions secrets."
+          fi
+      - name: Build Android APK with Unity
+        if: steps.license.outputs.available == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          targetPlatform: Android
+          unityVersion: auto
+          buildMethod: LastZoneAndroidBuild.BuildAndroid
+          buildsPath: build
+      - name: Upload APK
+        if: steps.license.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAST-ZONE-Android-APK
+          path: build/Android/LAST-ZONE.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Report blocked build
+        if: steps.license.outputs.available != 'true'
+        run: |
+          echo "Source checks ran, but the Unity APK build was not run."
+          echo "Add a valid UNITY_LICENSE repository secret and rerun this workflow."
