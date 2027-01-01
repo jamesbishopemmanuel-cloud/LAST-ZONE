@@ -27,6 +27,7 @@ public sealed class LastZoneMatchDirector : MonoBehaviour
     public float RemainingTime => Mathf.Max(0f, matchDuration - elapsed);
     public float SafeRadius { get; private set; }
     public bool MatchEnded => matchEnded;
+    public string EndReason { get; private set; } = "";
 
     private void Start()
     {
@@ -40,6 +41,12 @@ public sealed class LastZoneMatchDirector : MonoBehaviour
     {
         if (matchEnded) return;
 
+        if (playerVitals != null && playerVitals.IsEliminated)
+        {
+            EndMatch("ELIMINATED");
+            return;
+        }
+
         elapsed += Time.deltaTime;
         float progress = Mathf.Clamp01(elapsed / Mathf.Max(1f, matchDuration));
         SafeRadius = Mathf.Lerp(initialSafeRadius, finalSafeRadius, progress);
@@ -47,9 +54,10 @@ public sealed class LastZoneMatchDirector : MonoBehaviour
         if (zoneVisual != null)
             zoneVisual.localScale = new Vector3(SafeRadius * 2f, 0.08f, SafeRadius * 2f);
 
-        if (playerVitals != null && !playerVitals.IsEliminated)
+        if (playerVitals != null)
         {
-            bool outsideZone = new Vector2(playerVitals.transform.position.x, playerVitals.transform.position.z).magnitude > SafeRadius;
+            Vector2 playerPosition = new Vector2(playerVitals.transform.position.x, playerVitals.transform.position.z);
+            bool outsideZone = playerPosition.magnitude > SafeRadius;
             if (outsideZone && Time.time >= nextZoneDamageAt)
             {
                 playerVitals.ApplyDamage(5f);
@@ -64,10 +72,14 @@ public sealed class LastZoneMatchDirector : MonoBehaviour
         }
 
         if (elapsed >= matchDuration)
-        {
-            matchEnded = true;
-            Debug.Log("LAST-ZONE: Match timer complete.");
-        }
+            EndMatch("TIME COMPLETE");
+    }
+
+    private void EndMatch(string reason)
+    {
+        matchEnded = true;
+        EndReason = reason;
+        Debug.Log("LAST-ZONE: Match ended — " + reason + ".");
     }
 
     private void CreateZoneVisual()
@@ -88,10 +100,9 @@ public sealed class LastZoneMatchDirector : MonoBehaviour
         if (shader != null)
         {
             var material = new Material(shader);
-            if (material.HasProperty("_BaseColor"))
-                material.SetColor("_BaseColor", new Color(0.12f, 0.65f, 0.95f, 0.16f));
-            else if (material.HasProperty("_Color"))
-                material.SetColor("_Color", new Color(0.12f, 0.65f, 0.95f, 0.16f));
+            Color zoneColor = new Color(0.12f, 0.65f, 0.95f, 0.16f);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", zoneColor);
+            else if (material.HasProperty("_Color")) material.SetColor("_Color", zoneColor);
             visual.GetComponent<Renderer>().sharedMaterial = material;
         }
 
