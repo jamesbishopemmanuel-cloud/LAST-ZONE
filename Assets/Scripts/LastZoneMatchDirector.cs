@@ -16,6 +16,13 @@ public sealed class LastZoneMatchDirector : MonoBehaviour
     private float nextWarningAt;
     private Transform zoneVisual;
     private bool matchEnded;
+    private LastZonePlayerVitals playerVitals;
+    private float nextZoneDamageAt;
+
+    public void Initialize(LastZonePlayerVitals vitals)
+    {
+        playerVitals = vitals;
+    }
 
     public float RemainingTime => Mathf.Max(0f, matchDuration - elapsed);
     public float SafeRadius { get; private set; }
@@ -39,6 +46,16 @@ public sealed class LastZoneMatchDirector : MonoBehaviour
 
         if (zoneVisual != null)
             zoneVisual.localScale = new Vector3(SafeRadius * 2f, 0.08f, SafeRadius * 2f);
+
+        if (playerVitals != null && !playerVitals.IsEliminated)
+        {
+            bool outsideZone = new Vector2(playerVitals.transform.position.x, playerVitals.transform.position.z).magnitude > SafeRadius;
+            if (outsideZone && Time.time >= nextZoneDamageAt)
+            {
+                playerVitals.ApplyDamage(5f);
+                nextZoneDamageAt = Time.time + 1f;
+            }
+        }
 
         if (elapsed >= nextWarningAt && nextWarningAt > 0f)
         {
