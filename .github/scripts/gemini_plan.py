@@ -45,7 +45,7 @@ payload = {
     "contents": [{"parts": [{"text": prompt}]}],
     "generationConfig": {
         "temperature": 0.2,
-        "maxOutputTokens": 4500,
+        "maxOutputTokens": 16384,
         "thinkingConfig": {"thinkingLevel": thinking_level},
     },
 }
@@ -62,10 +62,30 @@ except urllib.error.HTTPError as error:
     detail = error.read().decode("utf-8", errors="replace")[:1000]
     raise SystemExit(f"Gemini API returned HTTP {error.code}: {detail}") from None
 
-parts = result.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-answer = "\n".join(part.get("text", "") for part in parts if part.get("text"))
-if not answer.strip():
-    raise SystemExit("Gemini returned no usable text.")
+candidates = result.get("candidates") or []
+candidate = candidates[0] if candidates else {}
+parts = candidate.get("content", {}).get("parts", []) or []
+answer = "\\n".join(
+    part.get("text", "")
+    for part in parts
+    if part.get("text") and not part.get("thought", False)
+).strip()
+
+if not answer:
+    feedback = result.get("promptFeedback", {}) or {}
+    usage = result.get("usageMetadata", {}) or {}
+    finish = candidate.get("finishReason", "NO_CANDIDATE")
+    message = candidate.get("finishMessage", "")
+    block_reason = feedback.get("blockReason", "none")
+    thoughts = usage.get("thoughtsTokenCount", "unknown")
+    output = usage.get("candidatesTokenCount", "unknown")
+    raise SystemExit(
+        "Gemini returned no answer text. "
+        f"finishReason={finish}; blockReason={block_reason}; "
+        f"thoughtsTokenCount={thoughts}; candidatesTokenCount={output}; "
+        f"finishMessage={message or 'none'}. "
+        "Gemini Helium remains selected; inspect this diagnostic before changing settings."
+    )
 
 Path("AI_AGENT_PLAN.md").write_text(
     "# Gemini implementation plan\n\n"
