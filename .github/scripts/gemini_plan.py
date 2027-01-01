@@ -5,7 +5,12 @@ import urllib.request
 from pathlib import Path
 
 api_key = os.environ.get("GEMINI_API_KEY", "")
-model = os.environ.get("GEMINI_MODEL", "gemini-helium").strip()\nthinking_level = os.environ.get("GEMINI_THINKING_LEVEL", "XHIGH").upper()\nif model != "gemini-helium":\n    raise SystemExit(f"Refusing unexpected Gemini model: {model!r}; this workflow is pinned to gemini-helium.")\nif thinking_level not in {"MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH"}:\n    raise SystemExit(f"Unsupported Gemini Helium thinking level: {thinking_level!r}")
+model = os.environ.get("GEMINI_MODEL", "gemini-helium").strip()
+thinking_level = os.environ.get("GEMINI_THINKING_LEVEL", "XHIGH").upper()
+if model != "gemini-helium":
+    raise SystemExit(f"Refusing unexpected Gemini model: {model!r}; this workflow is pinned to gemini-helium.")
+if thinking_level not in {"MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH"}:
+    raise SystemExit(f"Unsupported Gemini Helium thinking level: {thinking_level!r}")
 if not api_key:
     raise SystemExit("GEMINI_API_KEY is not configured")
 
@@ -64,7 +69,7 @@ if not answer.strip():
 
 Path("AI_AGENT_PLAN.md").write_text(
     "# Gemini implementation plan\n\n"
-    + f"- Model: `{model}`\n- Thinking level: `HIGH`\n"
+    + f"- Model: `{model}`\n- Thinking level: `{thinking_level}`\n"
     + "- Status: proposal only; independent review is required.\n\n"
     + answer.strip() + "\n",
     encoding="utf-8",
