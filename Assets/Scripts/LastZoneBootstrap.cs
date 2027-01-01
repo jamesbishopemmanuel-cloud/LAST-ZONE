@@ -23,6 +23,7 @@ public class LastZoneBootstrap : MonoBehaviour
         CreateArena();
         CreatePlayer();
         CreateBots();
+        CreateMatchSystems();
         CreateHud();
     }
 
@@ -149,6 +150,12 @@ public class LastZoneBootstrap : MonoBehaviour
             bot.AddComponent<CharacterController>();
             bot.AddComponent<LastZoneBotController>();
         }
+    }
+
+    private void CreateMatchSystems()
+    {
+        var matchObject = new GameObject("LAST-ZONE Match Director");
+        matchObject.AddComponent<LastZoneMatchDirector>();
     }
 
     private void CreateHud()
