@@ -57,7 +57,7 @@ public class LastZoneBootstrap : MonoBehaviour
         var controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f;
         controller.radius = 0.42f;
-        player.AddComponent<LastZonePlayerController>();
+        var playerController = player.AddComponent<LastZonePlayerController>();
 
         var cameraObject = new GameObject("Main Camera");
         cameraObject.tag = "MainCamera";
@@ -66,6 +66,7 @@ public class LastZoneBootstrap : MonoBehaviour
         cameraObject.AddComponent<AudioListener>();
         var follow = cameraObject.AddComponent<LastZoneCamera>();
         follow.SetTarget(player.transform);
+        playerController.SetCamera(cameraObject.transform);
     }
 
     private void CreateBots()
@@ -104,6 +105,8 @@ public class LastZoneBootstrap : MonoBehaviour
         rect.pivot = new Vector2(0f, 1f);
         rect.anchoredPosition = new Vector2(24f, -24f);
         rect.sizeDelta = new Vector2(600f, 100f);
+
+        LastZoneTouchControls.Create(canvas);
     }
 
     private static Material MakeMaterial(Color color)
