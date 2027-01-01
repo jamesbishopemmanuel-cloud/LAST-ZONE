@@ -1,10 +1,18 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 public class LastZoneBootstrap : MonoBehaviour
 {
     [SerializeField] private int botCount = 8;
+    [SerializeField] private int arenaSeed = 42;
+
     private Text statusText;
+    private Material groundMaterial;
+    private Material coverMaterial;
+    private Material playerMaterial;
+    private Material botMaterial;
 
     private void Start()
     {
@@ -33,18 +41,59 @@ public class LastZoneBootstrap : MonoBehaviour
         ground.name = "Arena Ground";
         ground.transform.position = new Vector3(0f, -0.5f, 0f);
         ground.transform.localScale = new Vector3(80f, 1f, 80f);
-        ground.GetComponent<Renderer>().material = MakeMaterial(new Color(0.18f, 0.38f, 0.24f));
 
+        var groundRenderer = ground.GetComponent<Renderer>();
+        var materialTemplate = groundRenderer != null ? groundRenderer.sharedMaterial : null;
+        if (materialTemplate == null)
+        {
+            Debug.LogError("LAST-ZONE: Could not obtain the primitive ground material template.");
+        }
+
+        groundMaterial = MakeMaterial(materialTemplate, new Color(0.18f, 0.38f, 0.24f));
+        coverMaterial = MakeMaterial(materialTemplate, new Color(0.35f, 0.39f, 0.34f));
+        playerMaterial = MakeMaterial(materialTemplate, new Color(0.12f, 0.55f, 0.95f));
+        botMaterial = MakeMaterial(materialTemplate, new Color(0.95f, 0.48f, 0.12f));
+
+        if (groundRenderer != null)
+            groundRenderer.sharedMaterial = groundMaterial;
+
+        var random = new System.Random(arenaSeed);
         for (int i = 0; i < 24; i++)
         {
             float angle = Mathf.PI * 2f * i / 24f;
-            float radius = Random.Range(17f, 34f);
+            float radius = Range(random, 17f, 34f);
+            float width = Range(random, 2f, 4f);
+            float coverHeight = Range(random, 1.5f, 3f);
+            float depth = Range(random, 2f, 4f);
+
             var cover = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cover.name = "Arena Cover " + (i + 1);
-            cover.transform.position = new Vector3(Mathf.Cos(angle) * radius, 1.1f, Mathf.Sin(angle) * radius);
-            cover.transform.localScale = new Vector3(Random.Range(2f, 4f), Random.Range(1.5f, 3f), Random.Range(2f, 4f));
-            cover.GetComponent<Renderer>().material = MakeMaterial(new Color(0.35f, 0.39f, 0.34f));
+            cover.transform.position = new Vector3(
+                Mathf.Cos(angle) * radius,
+                coverHeight * 0.5f,
+                Mathf.Sin(angle) * radius);
+            cover.transform.localScale = new Vector3(width, coverHeight, depth);
+
+            var coverRenderer = cover.GetComponent<Renderer>();
+            if (coverRenderer != null)
+                coverRenderer.sharedMaterial = coverMaterial;
         }
+
+        CreateBoundaryWall("North Boundary", new Vector3(0f, 2f, 40.5f), new Vector3(82f, 4f, 1f));
+        CreateBoundaryWall("South Boundary", new Vector3(0f, 2f, -40.5f), new Vector3(82f, 4f, 1f));
+        CreateBoundaryWall("East Boundary", new Vector3(40.5f, 2f, 0f), new Vector3(1f, 4f, 80f));
+        CreateBoundaryWall("West Boundary", new Vector3(-40.5f, 2f, 0f), new Vector3(1f, 4f, 80f));
+    }
+
+    private void CreateBoundaryWall(string objectName, Vector3 position, Vector3 scale)
+    {
+        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.name = objectName;
+        wall.transform.position = position;
+        wall.transform.localScale = scale;
+        var wallRenderer = wall.GetComponent<Renderer>();
+        if (wallRenderer != null)
+            wallRenderer.sharedMaterial = coverMaterial;
     }
 
     private void CreatePlayer()
@@ -52,8 +101,17 @@ public class LastZoneBootstrap : MonoBehaviour
         var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         player.name = "Player";
         player.transform.position = new Vector3(0f, 1f, 0f);
-        player.GetComponent<Renderer>().material = MakeMaterial(new Color(0.12f, 0.55f, 0.95f));
-        Destroy(player.GetComponent<Collider>());
+        var playerRenderer = player.GetComponent<Renderer>();
+        if (playerRenderer != null)
+            playerRenderer.sharedMaterial = playerMaterial;
+
+        var primitiveCollider = player.GetComponent<Collider>();
+        if (primitiveCollider != null)
+        {
+            primitiveCollider.enabled = false;
+            Destroy(primitiveCollider);
+        }
+
         var controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f;
         controller.radius = 0.42f;
@@ -73,12 +131,21 @@ public class LastZoneBootstrap : MonoBehaviour
     {
         for (int i = 0; i < botCount; i++)
         {
-            float angle = Mathf.PI * 2f * i / botCount;
+            float angle = botCount > 0 ? Mathf.PI * 2f * i / botCount : 0f;
             var bot = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             bot.name = "Arena Bot " + (i + 1);
             bot.transform.position = new Vector3(Mathf.Cos(angle) * 12f, 1f, Mathf.Sin(angle) * 12f);
-            bot.GetComponent<Renderer>().material = MakeMaterial(new Color(0.95f, 0.48f, 0.12f));
-            Destroy(bot.GetComponent<Collider>());
+            var botRenderer = bot.GetComponent<Renderer>();
+            if (botRenderer != null)
+                botRenderer.sharedMaterial = botMaterial;
+
+            var primitiveCollider = bot.GetComponent<Collider>();
+            if (primitiveCollider != null)
+            {
+                primitiveCollider.enabled = false;
+                Destroy(primitiveCollider);
+            }
+
             bot.AddComponent<CharacterController>();
             bot.AddComponent<LastZoneBotController>();
         }
@@ -89,13 +156,18 @@ public class LastZoneBootstrap : MonoBehaviour
         var canvasObject = new GameObject("Game HUD");
         var canvas = canvasObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvasObject.AddComponent<CanvasScaler>();
+        var scaler = canvasObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
         canvasObject.AddComponent<GraphicRaycaster>();
 
         var labelObject = new GameObject("Status");
         labelObject.transform.SetParent(canvasObject.transform, false);
         statusText = labelObject.AddComponent<Text>();
-        statusText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        statusText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (statusText.font == null)
+            Debug.LogError("LAST-ZONE: Unity's LegacyRuntime.ttf built-in font was not available.");
         statusText.fontSize = 24;
         statusText.color = Color.white;
         statusText.text = "LAST-ZONE  |  SURVIVAL ARENA\nExplore the arena • Opponents: " + botCount;
@@ -107,13 +179,37 @@ public class LastZoneBootstrap : MonoBehaviour
         rect.sizeDelta = new Vector2(600f, 100f);
 
         LastZoneTouchControls.Create(canvas);
+
+        if (UnityEngine.Object.FindFirstObjectByType<EventSystem>() == null)
+        {
+            var eventSystemObject = new GameObject("EventSystem");
+            eventSystemObject.AddComponent<EventSystem>();
+#if ENABLE_LEGACY_INPUT_MANAGER
+            eventSystemObject.AddComponent<StandaloneInputModule>();
+#else
+            Debug.LogWarning("LAST-ZONE: No EventSystem existed, but StandaloneInputModule was skipped because the Legacy Input Manager is disabled. Configure a compatible input module before relying on UI pointer input.");
+#endif
+        }
     }
 
-    private static Material MakeMaterial(Color color)
+    private static Material MakeMaterial(Material template, Color color)
     {
-        var shader = Shader.Find("Standard");
-        var material = new Material(shader);
-        material.color = color;
+        if (template == null)
+            return null;
+
+        var material = new Material(template);
+        if (material.HasProperty("_BaseColor"))
+            material.SetColor("_BaseColor", color);
+        else if (material.HasProperty("_Color"))
+            material.SetColor("_Color", color);
+        else
+            material.color = color;
+
         return material;
+    }
+
+    private static float Range(System.Random random, float minimum, float maximum)
+    {
+        return minimum + (float)random.NextDouble() * (maximum - minimum);
     }
 }
