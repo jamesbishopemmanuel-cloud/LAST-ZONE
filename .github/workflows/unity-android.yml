@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: last-zone-unity-android-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep the newest build queued instead of cancelling it when another commit arrives.
+  cancel-in-progress: false
 
 jobs:
   source-check:
