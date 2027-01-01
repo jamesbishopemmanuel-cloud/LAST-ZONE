@@ -8,6 +8,9 @@ public static class LastZoneSceneBuilder
     [MenuItem("LAST-ZONE/Build Starter Arena Scene")]
     public static void BuildScene()
     {
+        if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
+            AssetDatabase.CreateFolder("Assets", "Scenes");
+
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var root = new GameObject("LAST-ZONE Game");
         root.AddComponent<LastZoneBootstrap>();
