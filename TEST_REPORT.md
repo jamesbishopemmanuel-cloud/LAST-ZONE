@@ -8,7 +8,7 @@ Platform: Android ARM64
 | Check | Status | Evidence |
 |---|---|---|
 | GitHub source commits | Passed | GitHub API returned commit SHAs |
-| Unity source/project checks | Passed | GitHub Actions run 53122640441 passed required-file and manifest checks |\n| Unity import and C# compilation | Not run | Unity Editor build step was skipped because UNITY_LICENSE is not configured |
+| Unity source/project checks | Passed on baseline commit only | GitHub Actions run 53122640441 checked required files and the package manifest at commit bce1067; later touch-control commits have not been rerun through CI |\n| Unity import and C# compilation | Not run | Unity Editor build step was skipped because UNITY_LICENSE is not configured |
 | C# compilation | Not run | Requires Unity Editor |
 | Scene generation | Not run | Requires Unity Editor |
 | Android APK build | Blocked | GitHub Actions detected no UNITY_LICENSE secret and skipped the Unity build step |
