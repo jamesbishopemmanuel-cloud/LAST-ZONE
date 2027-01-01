@@ -1,0 +1,94 @@
+name: Gemini and Claude Rebuild
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: last-zone-ai-rebuild-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gemini-analysis:
+    name: Gemini Helium analysis
+    if: github.ref == 'refs/heads/unity-migration'
+    runs-on: ubuntu-latest
+    outputs:
+      plan_ready: ${{ steps.plan.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: unity-migration
+      - name: Run Gemini planning agent
+        id: plan
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-helium
+          GEMINI_THINKING_LEVEL: HIGH
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::GEMINI_API_KEY is missing from repository Actions secrets."
+            exit 1
+          fi
+          python .github/scripts/gemini_plan.py
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Upload Gemini plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-plan
+          path: AI_AGENT_PLAN.md
+          if-no-files-found: error
+
+  claude-implementation:
+    name: Claude Code implementation
+    needs: gemini-analysis
+    if: needs.gemini-analysis.outputs.plan_ready == 'true' && github.ref == 'refs/heads/unity-migration'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: unity-migration
+          persist-credentials: true
+      - name: Check Claude API configuration
+        id: claude-secret
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Claude implementation skipped: add ANTHROPIC_API_KEY to repository Actions secrets."
+          fi
+      - name: Download Gemini plan
+        if: steps.claude-secret.outputs.available == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: gemini-plan
+          path: .
+      - name: Run bounded Claude Code implementation
+        if: steps.claude-secret.outputs.available == 'true'
+        uses: anthropics/claude-code-base-action@beta
+        with:
+          prompt_file: .github/prompts/claude-implementation.md
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: --permission-mode acceptEdits --max-turns 8
+      - name: Review patch and commit scoped changes
+        if: steps.claude-secret.outputs.available == 'true'
+        run: |
+          git diff --check
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Claude Code made no repository changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Scripts Assets/Editor
+          if git diff --cached --quiet; then
+            echo "No permitted implementation files changed; refusing to commit."
+            exit 0
+          fi
+          git commit -m "[ai-agent] implement reviewed LAST-ZONE task"
+          git push origin HEAD:unity-migration
