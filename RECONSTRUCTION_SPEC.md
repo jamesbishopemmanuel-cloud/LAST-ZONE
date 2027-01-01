@@ -13,7 +13,7 @@
 
 ## Current prototype scope
 1. Start in a small generated 3D arena.
-2. Move a third-person player.
+2. Move a third-person player with keyboard input in the Editor and an on-screen joystick on mobile.\n3. Rotate the follow camera using touch drag on mobile.
 3. Explore primitive cover structures and roaming placeholder bots.
 4. Display a minimal status HUD.
 5. Produce an Android ARM64 APK through Unity CI.
