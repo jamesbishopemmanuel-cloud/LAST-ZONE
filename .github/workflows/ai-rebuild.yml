@@ -13,7 +13,6 @@ concurrency:
 jobs:
   gemini-analysis:
     name: Gemini Helium analysis
-    if: github.ref == 'refs/heads/unity-migration'
     runs-on: ubuntu-latest
     outputs:
       plan_ready: ${{ steps.plan.outputs.ready }}
@@ -44,7 +43,7 @@ jobs:
   claude-implementation:
     name: Claude Code implementation
     needs: gemini-analysis
-    if: needs.gemini-analysis.outputs.plan_ready == 'true' && github.ref == 'refs/heads/unity-migration'
+    if: needs.gemini-analysis.outputs.plan_ready == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
