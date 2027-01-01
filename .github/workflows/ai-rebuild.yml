@@ -25,7 +25,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-helium
-          GEMINI_THINKING_LEVEL: HIGH
+          GEMINI_THINKING_LEVEL: XHIGH
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::GEMINI_API_KEY is missing from repository Actions secrets."
