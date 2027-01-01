@@ -51,18 +51,32 @@ jobs:
         with:
           ref: unity-migration
           persist-credentials: true
+      - name: Check Claude API configuration
+        id: claude-secret
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Claude implementation skipped: add ANTHROPIC_API_KEY to repository Actions secrets."
+          fi
       - name: Download Gemini plan
+        if: steps.claude-secret.outputs.available == 'true'
         uses: actions/download-artifact@v4
         with:
           name: gemini-plan
           path: .
       - name: Run bounded Claude Code implementation
+        if: steps.claude-secret.outputs.available == 'true'
         uses: anthropics/claude-code-base-action@beta
         with:
           prompt_file: .github/prompts/claude-implementation.md
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: --permission-mode acceptEdits --max-turns 8
       - name: Review patch and commit scoped changes
+        if: steps.claude-secret.outputs.available == 'true'
         run: |
           git diff --check
           if [ -z "$(git status --porcelain)" ]; then
