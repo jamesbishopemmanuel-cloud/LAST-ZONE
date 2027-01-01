@@ -3,16 +3,21 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController))]
 public class LastZonePlayerController : MonoBehaviour
 {
-    [SerializeField] private float moveSpeed = 7f;
-    [SerializeField] private float jumpHeight = 1.3f;
-    [SerializeField] private float gravity = -20f;
+    [SerializeField] private float moveSpeed = 6.5f;
+    [SerializeField] private float sprintMultiplier = 1.35f;
+    [SerializeField] private float jumpHeight = 1.25f;
+    [SerializeField] private float gravity = -22f;
+    [SerializeField] private float rotationSpeed = 14f;
+
     private CharacterController controller;
     private Transform cameraTransform;
+    private LastZonePlayerVitals vitals;
     private float verticalSpeed;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        vitals = GetComponent<LastZonePlayerVitals>();
     }
 
     public void SetCamera(Transform cameraTarget)
@@ -22,6 +27,12 @@ public class LastZonePlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (vitals != null && vitals.IsEliminated)
+        {
+            if (controller.enabled) controller.enabled = false;
+            return;
+        }
+
         Vector2 moveInput = Application.isMobilePlatform
             ? LastZoneTouchControls.MoveInput
             : new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
@@ -35,7 +46,12 @@ public class LastZonePlayerController : MonoBehaviour
 
         Vector3 inputDirection = Vector3.ClampMagnitude(
             forward * moveInput.y + right * moveInput.x, 1f);
-        Vector3 movement = inputDirection * moveSpeed;
+        float speed = moveSpeed;
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (!Application.isMobilePlatform && Input.GetKey(KeyCode.LeftShift))
+            speed *= sprintMultiplier;
+#endif
+        Vector3 movement = inputDirection * speed;
 
         if (controller.isGrounded && verticalSpeed < 0f)
             verticalSpeed = -2f;
@@ -53,6 +69,6 @@ public class LastZonePlayerController : MonoBehaviour
 
         if (inputDirection.sqrMagnitude > 0.01f)
             transform.rotation = Quaternion.Slerp(
-                transform.rotation, Quaternion.LookRotation(inputDirection), 12f * Time.deltaTime);
+                transform.rotation, Quaternion.LookRotation(inputDirection), rotationSpeed * Time.deltaTime);
     }
 }
