@@ -8,11 +8,11 @@ Platform: Android ARM64
 | Check | Status | Evidence |
 |---|---|---|
 | GitHub source commits | Passed | GitHub API returned commit SHAs |
-| Unity import | Not run | No Unity Editor in this execution environment |
+| Unity source/project checks | Passed | GitHub Actions run 53122640441 passed required-file and manifest checks |\n| Unity import and C# compilation | Not run | Unity Editor build step was skipped because UNITY_LICENSE is not configured |
 | C# compilation | Not run | Requires Unity Editor |
 | Scene generation | Not run | Requires Unity Editor |
-| Android APK build | Blocked | Requires Unity build runner and configured Unity license |
-| Android device launch/gameplay | Not run | No APK/device evidence |
-| Performance profiling | Not run | No target-device profiler capture |
+| Android APK build | Blocked | GitHub Actions detected no UNITY_LICENSE secret and skipped the Unity build step |
+| Android device launch/gameplay | Not run | No APK/device evidence; touch controls need device validation |
+| Performance profiling | Not run | No target-device profiler capture |\n| Mobile touch input source implementation | Committed; not runtime-tested | Joystick, touch camera drag and jump button wired to player/camera controllers |
 
 A source commit or workflow definition is not proof of a successful Unity build.
