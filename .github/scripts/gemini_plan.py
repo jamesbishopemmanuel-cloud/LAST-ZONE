@@ -5,7 +5,7 @@ import urllib.request
 from pathlib import Path
 
 api_key = os.environ.get("GEMINI_API_KEY", "")
-model = os.environ.get("GEMINI_MODEL", "gemini-helium")
+model = os.environ.get("GEMINI_MODEL", "gemini-helium").strip()\nthinking_level = os.environ.get("GEMINI_THINKING_LEVEL", "XHIGH").upper()\nif model != "gemini-helium":\n    raise SystemExit(f"Refusing unexpected Gemini model: {model!r}; this workflow is pinned to gemini-helium.")\nif thinking_level not in {"MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH"}:\n    raise SystemExit(f"Unsupported Gemini Helium thinking level: {thinking_level!r}")
 if not api_key:
     raise SystemExit("GEMINI_API_KEY is not configured")
 
@@ -41,7 +41,7 @@ payload = {
     "generationConfig": {
         "temperature": 0.2,
         "maxOutputTokens": 4500,
-        "thinkingConfig": {"thinkingLevel": os.environ.get("GEMINI_THINKING_LEVEL", "HIGH")},
+        "thinkingConfig": {"thinkingLevel": thinking_level},
     },
 }
 request = urllib.request.Request(
