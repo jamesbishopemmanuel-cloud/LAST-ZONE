@@ -55,12 +55,51 @@ request = urllib.request.Request(
     headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
     method="POST",
 )
-try:
-    with urllib.request.urlopen(request, timeout=120) as response:
-        result = json.loads(response.read().decode("utf-8"))
-except urllib.error.HTTPError as error:
-    detail = error.read().decode("utf-8", errors="replace")[:1000]
-    raise SystemExit(f"Gemini API returned HTTP {error.code}: {detail}") from None
+# Gemini Helium XHIGH can take longer than a standard generation request.
+# Retry transient network failures and temporary API overload without logging secrets.
+MAX_ATTEMPTS = 4
+REQUEST_TIMEOUT_SECONDS = 300
+result = None
+
+for attempt in range(1, MAX_ATTEMPTS + 1):
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        ) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        break
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[:1000]
+        retryable = error.code in {408, 429, 500, 502, 503, 504}
+        if retryable and attempt < MAX_ATTEMPTS:
+            delay = min(20 * attempt, 60)
+            print(
+                f"Gemini temporarily returned HTTP {error.code}; "
+                f"retrying in {delay}s (attempt {attempt}/{MAX_ATTEMPTS})."
+            )
+            import time
+            time.sleep(delay)
+            continue
+        raise SystemExit(
+            f"Gemini API returned HTTP {error.code}: {detail}"
+        ) from None
+    except (TimeoutError, OSError, urllib.error.URLError) as error:
+        if attempt >= MAX_ATTEMPTS:
+            raise SystemExit(
+                f"Gemini request failed after {MAX_ATTEMPTS} attempts: "
+                f"{type(error).__name__}: {error}"
+            ) from None
+        delay = min(20 * attempt, 60)
+        print(
+            f"Gemini network/timeout error ({type(error).__name__}); "
+            f"retrying in {delay}s (attempt {attempt}/{MAX_ATTEMPTS})."
+        )
+        import time
+        time.sleep(delay)
+
+if result is None:
+    raise SystemExit("Gemini request ended without a response.")
 
 candidates = result.get("candidates") or []
 candidate = candidates[0] if candidates else {}
