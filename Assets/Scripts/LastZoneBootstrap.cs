@@ -13,12 +13,16 @@ public class LastZoneBootstrap : MonoBehaviour
     private Material coverMaterial;
     private Material playerMaterial;
     private Material botMaterial;
+    private Material foliageMaterial;
+    private Material barkMaterial;
+    private Material stoneMaterial;
+    private Material metalMaterial;
 
     private void Start()
     {
         Application.targetFrameRate = 60;
         QualitySettings.vSyncCount = 0;
-        RenderSettings.ambientLight = new Color(0.55f, 0.62f, 0.7f);
+        ConfigureWorldRendering();
         CreateLighting();
         CreateArena();
         CreatePlayer();
@@ -32,7 +36,10 @@ public class LastZoneBootstrap : MonoBehaviour
         var sunObject = new GameObject("Sun");
         var sun = sunObject.AddComponent<Light>();
         sun.type = LightType.Directional;
-        sun.intensity = 1.15f;
+        sun.intensity = 1.35f;
+        sun.shadows = LightShadows.Soft;
+        sun.shadowStrength = 0.82f;
+        sun.color = new Color(1f, 0.94f, 0.82f);
         sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
     }
 
@@ -52,11 +59,29 @@ public class LastZoneBootstrap : MonoBehaviour
 
         groundMaterial = MakeMaterial(materialTemplate, new Color(0.18f, 0.38f, 0.24f));
         coverMaterial = MakeMaterial(materialTemplate, new Color(0.35f, 0.39f, 0.34f));
+        stoneMaterial = MakeMaterial(materialTemplate, new Color(0.28f, 0.31f, 0.29f));
+        foliageMaterial = MakeMaterial(materialTemplate, new Color(0.12f, 0.28f, 0.16f));
+        barkMaterial = MakeMaterial(materialTemplate, new Color(0.24f, 0.15f, 0.09f));
+        metalMaterial = MakeMaterial(materialTemplate, new Color(0.18f, 0.22f, 0.24f));
         playerMaterial = MakeMaterial(materialTemplate, new Color(0.12f, 0.55f, 0.95f));
         botMaterial = MakeMaterial(materialTemplate, new Color(0.95f, 0.48f, 0.12f));
 
         if (groundRenderer != null)
             groundRenderer.sharedMaterial = groundMaterial;
+        ApplySurfaceFinish(groundMaterial, 0f, 0.08f);
+        ApplySurfaceFinish(coverMaterial, 0f, 0.18f);
+        ApplySurfaceFinish(stoneMaterial, 0f, 0.12f);
+        ApplySurfaceFinish(foliageMaterial, 0f, 0.05f);
+        ApplySurfaceFinish(barkMaterial, 0f, 0.08f);
+        ApplySurfaceFinish(metalMaterial, 0.65f, 0.55f);
+        if (groundMaterial != null)
+        {
+            var terrainTexture = CreateTerrainTexture(256, arenaSeed);
+            if (groundMaterial.HasProperty("_BaseMap")) groundMaterial.SetTexture("_BaseMap", terrainTexture);
+            if (groundMaterial.HasProperty("_MainTex")) groundMaterial.SetTexture("_MainTex", terrainTexture);
+            if (groundMaterial.HasProperty("_BaseMap")) groundMaterial.SetTextureScale("_BaseMap", new Vector2(8f, 8f));
+            if (groundMaterial.HasProperty("_MainTex")) groundMaterial.SetTextureScale("_MainTex", new Vector2(8f, 8f));
+        }
 
         var random = new System.Random(arenaSeed);
         for (int i = 0; i < 24; i++)
@@ -84,6 +109,133 @@ public class LastZoneBootstrap : MonoBehaviour
         CreateBoundaryWall("South Boundary", new Vector3(0f, 2f, -40.5f), new Vector3(82f, 4f, 1f));
         CreateBoundaryWall("East Boundary", new Vector3(40.5f, 2f, 0f), new Vector3(1f, 4f, 80f));
         CreateBoundaryWall("West Boundary", new Vector3(-40.5f, 2f, 0f), new Vector3(1f, 4f, 80f));
+        CreateWorldDetails(random);
+    }
+
+    private void ConfigureWorldRendering()
+    {
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.42f, 0.52f, 0.65f);
+        RenderSettings.ambientEquatorColor = new Color(0.30f, 0.34f, 0.30f);
+        RenderSettings.ambientGroundColor = new Color(0.12f, 0.14f, 0.12f);
+        RenderSettings.ambientLight = new Color(0.48f, 0.52f, 0.56f);
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color(0.62f, 0.70f, 0.75f);
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 55f;
+        RenderSettings.fogEndDistance = 145f;
+        var skyShader = Shader.Find("Skybox/Procedural");
+        if (skyShader != null)
+        {
+            var sky = new Material(skyShader);
+            if (sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize", 0.035f);
+            if (sky.HasProperty("_AtmosphereThickness")) sky.SetFloat("_AtmosphereThickness", 1.15f);
+            RenderSettings.skybox = sky;
+        }
+        QualitySettings.shadowDistance = 85f;
+        QualitySettings.shadowResolution = ShadowResolution.High;
+        QualitySettings.antiAliasing = 2;
+    }
+
+    private void CreateWorldDetails(System.Random random)
+    {
+        // Layered low-poly geometry gives the starter arena readable 3D landmarks
+        // without relying on downloaded or copyrighted game assets.
+        for (int i = 0; i < 18; i++)
+        {
+            float angle = (float)random.NextDouble() * Mathf.PI * 2f;
+            float radius = Range(random, 24f, 37f);
+            var position = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            trunk.name = "Environment Tree Trunk " + (i + 1);
+            trunk.transform.position = position + Vector3.up * 1.15f;
+            trunk.transform.localScale = new Vector3(0.32f, 1.15f, 0.32f);
+            trunk.GetComponent<Renderer>().sharedMaterial = barkMaterial;
+            var crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crown.name = "Environment Tree Crown " + (i + 1);
+            crown.transform.position = position + Vector3.up * 3.0f;
+            crown.transform.localScale = new Vector3(2.3f, 2.7f, 2.3f);
+            crown.GetComponent<Renderer>().sharedMaterial = foliageMaterial;
+            var crownTop = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crownTop.name = "Environment Tree Upper Canopy " + (i + 1);
+            crownTop.transform.position = position + Vector3.up * 4.1f;
+            crownTop.transform.localScale = Vector3.one * 1.65f;
+            crownTop.GetComponent<Renderer>().sharedMaterial = foliageMaterial;
+        }
+
+        for (int i = 0; i < 26; i++)
+        {
+            float angle = (float)random.NextDouble() * Mathf.PI * 2f;
+            float radius = Range(random, 8f, 37f);
+            var rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            rock.name = "Terrain Rock " + (i + 1);
+            rock.transform.position = new Vector3(Mathf.Cos(angle) * radius, 0.35f, Mathf.Sin(angle) * radius);
+            rock.transform.localScale = new Vector3(Range(random, 0.7f, 1.8f), Range(random, 0.45f, 1.1f), Range(random, 0.8f, 1.7f));
+            rock.transform.rotation = Quaternion.Euler(Range(random, -12f, 12f), Range(random, 0f, 360f), Range(random, -12f, 12f));
+            rock.GetComponent<Renderer>().sharedMaterial = stoneMaterial;
+        }
+
+        CreateRuinedStructure(new Vector3(-19f, 0f, 11f), "Northwest Outpost");
+        CreateRuinedStructure(new Vector3(20f, 0f, -16f), "Southeast Outpost");
+    }
+
+    private void CreateRuinedStructure(Vector3 origin, string structureName)
+    {
+        var building = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        building.name = structureName + " Main Building";
+        building.transform.position = origin + new Vector3(0f, 1.7f, 0f);
+        building.transform.localScale = new Vector3(7f, 3.4f, 5f);
+        building.GetComponent<Renderer>().sharedMaterial = coverMaterial;
+
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var window = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            window.name = structureName + " Window Frame";
+            window.transform.position = origin + new Vector3(side * 3.56f, 2.0f, 0f);
+            window.transform.localScale = new Vector3(0.12f, 1.25f, 1.6f);
+            window.GetComponent<Renderer>().sharedMaterial = metalMaterial;
+        }
+
+        var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        roof.name = structureName + " Roof";
+        roof.transform.position = origin + new Vector3(0f, 3.55f, 0f);
+        roof.transform.localScale = new Vector3(7.5f, 0.3f, 5.5f);
+        roof.GetComponent<Renderer>().sharedMaterial = metalMaterial;
+    }
+
+    private static Texture2D CreateTerrainTexture(int size, int seed)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGB24, true);
+        texture.name = "LAST-ZONE Procedural Terrain";
+        texture.wrapMode = TextureWrapMode.Repeat;
+        texture.filterMode = FilterMode.Trilinear;
+        var random = new System.Random(seed);
+        float[,] noise = new float[8, 8];
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+                noise[x, y] = (float)random.NextDouble();
+        var pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float n = noise[x * 8 / size, y * 8 / size];
+                float fine = (float)(random.NextDouble() * 0.12 - 0.06);
+                float shade = Mathf.Clamp(0.78f + n * 0.28f + fine, 0.65f, 1.08f);
+                pixels[y * size + x] = new Color(0.20f * shade, 0.32f * shade, 0.16f * shade);
+            }
+        }
+        texture.SetPixels(pixels);
+        texture.Apply(true, true);
+        return texture;
+    }
+
+    private static void ApplySurfaceFinish(Material material, float metallic, float smoothness)
+    {
+        if (material == null) return;
+        if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+        if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);
     }
 
     private void CreateBoundaryWall(string objectName, Vector3 position, Vector3 scale)
