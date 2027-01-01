@@ -17,6 +17,8 @@ public class LastZoneBootstrap : MonoBehaviour
     private Material barkMaterial;
     private Material stoneMaterial;
     private Material metalMaterial;
+    private LastZonePlayerVitals playerVitals;
+    private LastZoneMatchDirector matchDirector;
 
     private void Start()
     {
@@ -28,6 +30,7 @@ public class LastZoneBootstrap : MonoBehaviour
         CreatePlayer();
         CreateBots();
         CreateMatchSystems();
+        CreateSupplyPickups();
         CreateHud();
     }
 
@@ -268,6 +271,7 @@ public class LastZoneBootstrap : MonoBehaviour
         var controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f;
         controller.radius = 0.42f;
+        playerVitals = player.AddComponent<LastZonePlayerVitals>();
         var playerController = player.AddComponent<LastZonePlayerController>();
 
         var cameraObject = new GameObject("Main Camera");
@@ -307,7 +311,28 @@ public class LastZoneBootstrap : MonoBehaviour
     private void CreateMatchSystems()
     {
         var matchObject = new GameObject("LAST-ZONE Match Director");
-        matchObject.AddComponent<LastZoneMatchDirector>();
+        matchDirector = matchObject.AddComponent<LastZoneMatchDirector>();
+        matchDirector.Initialize(playerVitals);
+    }
+
+    private void CreateSupplyPickups()
+    {
+        var medicalMaterial = MakeMaterial(metalMaterial, new Color(0.12f, 0.85f, 0.42f));
+        var shieldMaterial = MakeMaterial(metalMaterial, new Color(0.12f, 0.65f, 1f));
+        var random = new System.Random(arenaSeed + 17);
+        for (int i = 0; i < 12; i++)
+        {
+            var kind = i % 2 == 0 ? LastZonePickup.PickupKind.Medical : LastZonePickup.PickupKind.Shield;
+            var pickup = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            pickup.name = kind + " Supply " + (i + 1);
+            pickup.transform.position = new Vector3(Range(random, -30f, 30f), 0.8f, Range(random, -30f, 30f));
+            pickup.transform.localScale = Vector3.one * 0.65f;
+            var renderer = pickup.GetComponent<Renderer>();
+            if (renderer != null) renderer.sharedMaterial = kind == LastZonePickup.PickupKind.Medical ? medicalMaterial : shieldMaterial;
+            var collider = pickup.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+            pickup.AddComponent<LastZonePickup>().Initialize(GameObject.Find("Player").transform, kind);
+        }
     }
 
     private void CreateHud()
@@ -337,6 +362,8 @@ public class LastZoneBootstrap : MonoBehaviour
         rect.anchoredPosition = new Vector2(24f, -24f);
         rect.sizeDelta = new Vector2(600f, 100f);
 
+        var gameHud = canvasObject.AddComponent<LastZoneGameHUD>();
+        gameHud.Initialize(statusText, playerVitals, matchDirector, botCount);
         LastZoneTouchControls.Create(canvas);
 
         if (UnityEngine.Object.FindFirstObjectByType<EventSystem>() == null)
