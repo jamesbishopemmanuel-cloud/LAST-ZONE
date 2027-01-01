@@ -75,7 +75,7 @@ public class LastZoneTouchControls : MonoBehaviour, IPointerDownHandler, IDragHa
         var label = labelObject.GetComponent<UnityEngine.UI.Text>();
         label.text = "JUMP";
         label.alignment = TextAnchor.MiddleCenter;
-        label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         label.fontSize = 22;
         label.color = Color.white;
         label.raycastTarget = false;
