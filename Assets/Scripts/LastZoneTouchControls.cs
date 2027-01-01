@@ -16,7 +16,7 @@ public class LastZoneTouchControls : MonoBehaviour, IPointerDownHandler, IDragHa
     {
         if (!Application.isMobilePlatform || canvas == null) return;
 
-        if (Object.FindObjectOfType<EventSystem>() == null)
+        if (EventSystem.current == null)
         {
             var eventSystem = new GameObject("EventSystem");
             eventSystem.AddComponent<EventSystem>();
