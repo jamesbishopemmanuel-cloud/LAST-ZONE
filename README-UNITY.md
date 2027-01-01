@@ -1,26 +1,34 @@
 # LAST-ZONE — Unity Edition
 
-This branch starts a Unity 6 project alongside the original Godot prototype on main.
+This branch contains the Unity 6 Android version of LAST-ZONE. The original Godot project remains on `main`.
 
 ## Requirements
-- Unity 6 editor (6000.0 series)
-- Android Build Support, Android SDK & NDK tools, and OpenJDK modules in Unity Hub
-- Android device for device testing
+- Unity 6.0.23f1
+- Android Build Support (SDK, NDK and OpenJDK) through Unity Hub
+- Android device for touch and performance testing
 
-## Create the starter scene
-1. Open this repository folder as a Unity project.
-2. Allow Unity to import the C# scripts.
-3. Select **LAST-ZONE > Build Starter Arena Scene** from the Unity menu.
-4. Open Assets/Scenes/LastZoneArena.unity and press Play.
+## Run in Unity
+1. Open this repository folder in Unity Hub using Unity 6.0.23f1.
+2. Wait for package import and script compilation.
+3. Select **LAST-ZONE > Build Starter Arena Scene** to create the scene in the Editor.
+4. Open `Assets/Scenes/LastZoneArena.unity` and press Play.
 
-## Prototype contents
-- Procedural primitive arena and cover objects.
-- Third-person player movement and follow camera.
-- Eight roaming bot placeholders.
-- Basic HUD.
+## Current prototype
+- Procedurally generated arena with placeholder cover.
+- Third-person player and follow camera.
+- Keyboard movement for Editor testing.
+- Android touch joystick, camera-drag area and jump button.
+- Eight roaming placeholder bots and a basic HUD.
 
-## Current limitations
-This is a starter prototype, not a finished battle royale. Touchscreen joystick and camera gestures, full match rules, navigation-based AI, online multiplayer, original character/environment assets, audio, menus, save data and Android device QA still need implementation. The current input scripts use Unity's legacy Input Manager defaults; configure Active Input Handling to Input Manager (Old) or Both in Player Settings.
+## Android APK workflow
+The GitHub Actions workflow is `.github/workflows/unity-android.yml`. It runs source checks on pushes to `unity-migration`, then builds an ARM64 APK when a valid `UNITY_LICENSE` repository Actions secret is configured. The APK is uploaded as the `LAST-ZONE-Android-APK` workflow artifact.
 
-## Android
-Install Android Build Support through Unity Hub. In Unity, select File > Build Profiles > Android, switch to Android, set landscape orientation, and build an APK. This repository has not yet been built or tested with the Unity editor.
+## Gemini + Claude workflow
+Run `Gemini and Claude Rebuild` from the GitHub Actions tab with the `unity-migration` branch selected. It requires:
+- `GEMINI_API_KEY` — Google AI Studio API key; the workflow uses `gemini-helium` at HIGH thinking.
+- `ANTHROPIC_API_KEY` — Anthropic API key for Claude Code.
+
+AI API usage may incur charges; only configure credentials when the account owner has approved their use. The agents are limited to a scoped implementation task; review all changes before release.
+
+## Not finished yet
+This is still an early prototype. The generated scene, scripts and touch input have not been compiled or tested in Unity on a device. Match rules, navigation-based bots, original art, vehicles, weather, audio, save data, local multiplayer, accessibility and performance tuning remain outstanding.
