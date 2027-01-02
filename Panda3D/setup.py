@@ -1,5 +1,11 @@
 from setuptools import setup
 
+# Android uses OpenGL ES renderers, not the desktop pandagl renderer.
+PRC_DATA = """
+load-display pandagles2
+aux-display pandagles
+notify-level info
+"""
 
 setup(
     name="last-zone-panda3d",
@@ -8,22 +14,19 @@ setup(
     options={
         "build_apps": {
             "gui_apps": {
-                "last-zone": "main.py",
+                "LAST-ZONE": "main.py",
             },
-            "log_filename": "$USER_APPDATA/LAST-ZONE/output.log",
-            "log_append": False,
+            "application_id": "com.lastzone.panda3d",
+            "android_version_code": 1,
+            "platforms": ["android"],
+            "android_abis": ["arm64-v8a"],
             "plugins": [
-                "pandagl",
+                "pandagles2",
+                "pandagles",
                 "p3openal_audio",
             ],
-            "platforms": [
-                "manylinux2014_x86_64",
-            ],
-        },
-        "bdist_apps": {
-            "installers": {
-                "manylinux2014_x86_64": ["gztar"],
-            },
+            "extra_prc_data": PRC_DATA,
         },
     },
+    classifiers=["Topic :: Games/Entertainment"],
 )
