@@ -1,0 +1,15 @@
+{
+  "name": "last-zone-gdevelop-build",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node export.mjs"
+  },
+  "dependencies": {
+    "gdcore-tools": "2.0.0-gd-v5.6.269-autobuild"
+  }
+}
