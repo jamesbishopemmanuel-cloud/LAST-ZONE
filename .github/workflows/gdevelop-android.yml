@@ -1,0 +1,80 @@
+name: GDevelop Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - engine-experiments
+    paths:
+      - "GDevelop/cordova/**"
+      - ".github/workflows/gdevelop-android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gdevelop-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    name: Build GDevelop Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout engine-experiments
+        uses: actions/checkout@v4
+        with:
+          ref: engine-experiments
+
+      - name: Verify GDevelop Cordova export exists
+        working-directory: GDevelop/cordova
+        run: |
+          test -f config.xml || {
+            echo "::error::GDevelop/cordova/config.xml is missing. In GDevelop, export using Build Manually > Mobile > Android, then place the complete Cordova export in GDevelop/cordova/."
+            exit 1
+          }
+          test -f package.json || {
+            echo "::error::GDevelop/cordova/package.json is missing. Export the complete Cordova project from GDevelop."
+            exit 1
+          }
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: GDevelop/cordova/package-lock.json
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Cordova dependencies
+        working-directory: GDevelop/cordova
+        run: |
+          npm install
+          npm install --no-save cordova
+
+      - name: Add Android platform if missing
+        working-directory: GDevelop/cordova
+        run: |
+          if [ ! -d platforms/android ]; then
+            npx cordova platform add android@15
+          fi
+
+      - name: Build debug APK
+        working-directory: GDevelop/cordova
+        run: npx cordova build android --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAST-ZONE-GDevelop-Android-debug
+          path: GDevelop/cordova/platforms/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
