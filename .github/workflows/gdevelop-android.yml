@@ -58,8 +58,8 @@ jobs:
         working-directory: GDevelop/cordova
         run: |
           npm install --no-audit --no-fund
-          npm install --no-save cordova@12
-          npx cordova platform add android@15
+          npm install --no-save cordova@13.0.0
+          npx cordova platform add android@15 --verbose
 
       - name: Build debug APK
         working-directory: GDevelop/cordova
