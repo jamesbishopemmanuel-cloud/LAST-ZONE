@@ -1,0 +1,66 @@
+name: Godot Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.gd'
+      - '**.tscn'
+      - '**.tres'
+      - '**.res'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - '.github/workflows/godot-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: last-zone-godot-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    name: Build Godot 4.4.1 Android APK (ARM64)
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout LAST-ZONE
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Verify Godot project and Android export preset
+        shell: bash
+        run: |
+          test -f project.godot || { echo "::error::project.godot is missing"; exit 1; }
+          test -f scenes/main.tscn || { echo "::error::scenes/main.tscn is missing"; exit 1; }
+          test -f scripts/game.gd || { echo "::error::scripts/game.gd is missing"; exit 1; }
+          test -f scripts/player_controller.gd || { echo "::error::Player controller is missing"; exit 1; }
+          test -f scripts/bot_controller.gd || { echo "::error::Bot controller is missing"; exit 1; }
+          test -f export_presets.cfg || { echo "::error::Android export preset is missing"; exit 1; }
+          grep -q 'name="Android Debug"' export_presets.cfg
+          godot --version
+          echo "Godot project and Android preset found."
+
+      - name: Import project resources
+        shell: bash
+        run: godot --headless --editor --path . --quit
+
+      - name: Export debug APK
+        shell: bash
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --verbose --export-debug "Android Debug" build/android/LAST-ZONE-debug.apk
+          test -s build/android/LAST-ZONE-debug.apk
+          echo "APK export completed."
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAST-ZONE-Godot-Android-ARM64
+          path: build/android/LAST-ZONE-debug.apk
+          if-no-files-found: error
+          retention-days: 14
