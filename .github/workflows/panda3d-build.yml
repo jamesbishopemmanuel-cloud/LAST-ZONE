@@ -49,7 +49,7 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           # Panda3D's Android AAB packager imports google.protobuf.
           # The Panda3D package does not install this dependency itself.
-          python -m pip install "protobuf>=4.25,<6"
+          python -m pip install "protobuf>=6.33,<7"
           python -m pip install --pre --extra-index-url https://archive.panda3d.org/ panda3d
           python -c "import google.protobuf; from direct.dist.commands import build_apps; print('Panda3D Android build tools and protobuf ready')"
 
