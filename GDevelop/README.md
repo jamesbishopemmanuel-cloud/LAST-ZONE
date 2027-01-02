@@ -7,7 +7,7 @@ This folder documents the GDevelop edition while the original Godot project rema
 - 3D scene workflow
 - JavaScript extensions only for features that cannot be expressed with GDevelop events
 - Android touch-first controls
-- GitHub Actions for storing/exporting project artifacts
+- A dedicated GitHub Actions workflow for Android APK builds
 
 ## Important migration note
 Godot scenes and GDScript files are not directly importable as GDevelop scenes or events. Rebuild the project in GDevelop and migrate assets individually. Keep the existing Godot files at the repository root as a backup until the GDevelop version has been tested.
@@ -18,36 +18,35 @@ Build a non-combat 3D island exploration and survival prototype:
 2. Android on-screen movement joystick and action buttons.
 3. Terrain, buildings, trees, roads, and simple collision.
 4. Collectible supplies and an inventory.
-5. A timed shrinking hazard/weather boundary that encourages exploration and safe navigation.
+5. A timed weather boundary that encourages exploration and safe navigation.
 6. Friendly NPCs and non-combat obstacle-avoidance challenges.
-7. Main menu, pause menu, settings, minimap, and match-results screen.
+7. Main menu, pause menu, settings, minimap, and results screen.
 8. Local save data and performance settings for lower-end Android devices.
 
-This migration scaffold intentionally excludes firearm, weapon, shooting, and combat implementation.
-
-## Recommended project layout
-Create/export the GDevelop project from the GDevelop editor and place its single project JSON here:
+## Project layout
+Create the GDevelop project in the GDevelop editor. For the automated APK workflow, manually export a **Cordova Android project** from GDevelop and put the complete exported project here:
 
 ```text
 GDevelop/
-  LAST-ZONE-GDevelop.json
-  assets/
-    characters/
-    environment/
-    interface/
-    audio/
+  cordova/
+    config.xml
+    package.json
+    www/
+    ...
   README.md
 ```
 
-Do not create the JSON file by renaming `project.godot`; the formats are different.
+Do not rename `project.godot` to a GDevelop JSON file; the formats are different.
 
-## Android workflow
-1. Open GDevelop on Android or in a mobile browser: https://editor.gdevelop.io/
-2. Create a new 3D project using an official 3D starter/template.
-3. Save/export the project JSON into this folder.
-4. Import or recreate assets from the existing project, checking each asset's license and mobile performance.
-5. Test touch controls and scene performance on the target Android device.
-6. Export an Android build using GDevelop's supported export workflow.
+## Build the Android APK with GitHub Actions
+1. Open https://editor.gdevelop.io/ and create/rebuild the GDevelop project.
+2. In GDevelop, choose the manual mobile export that produces a Cordova project.
+3. Upload the complete Cordova export into `GDevelop/cordova/` (the folder must contain `config.xml` and `package.json`).
+4. Push the changes to the `engine-experiments` branch.
+5. Open the repository's **Actions** tab and run **GDevelop Android Build**.
+6. Download the `LAST-ZONE-GDevelop-Android-debug` artifact from the completed run.
+
+The workflow builds a **debug APK**. It does not create a signed Play Store release. The workflow will stop with a clear error until the exported Cordova project exists. GDevelop's one-click cloud packaging is a separate export route.
 
 ## Godot-to-GDevelop mapping
 
@@ -63,7 +62,7 @@ Do not create the JSON file by renaming `project.godot`; the formats are differe
 ## Current status
 - [x] Preserve the existing Godot project.
 - [x] Add the GDevelop migration scaffold.
-- [ ] Create and commit the GDevelop project JSON from the editor.
-- [ ] Rebuild the first 3D exploration scene.
-- [ ] Recreate touch controls and HUD.
-- [ ] Test Android export and performance.
+- [x] Add a separate Android APK GitHub Actions workflow.
+- [ ] Create the GDevelop project in the editor.
+- [ ] Export the Cordova project into `GDevelop/cordova/`.
+- [ ] Run and test the Android APK build.
