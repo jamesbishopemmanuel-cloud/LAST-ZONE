@@ -1,26 +1,18 @@
 # LAST-ZONE — GDevelop 5
 
-This is the active engine migration target. The former Godot project has been removed from `main`.
+GDevelop 5 is the active game engine. The editable project is `game.json`.
 
-## Required project export
-Create the game in GDevelop 5, then export the Android/Cordova project into this directory:
+## Build an Android APK
+The GitHub Actions workflow automatically exports the GDevelop project to Cordova using the pinned `gdcore-tools` package, then compiles a debug APK with Cordova Android 15.
 
-```
-GDevelop/
-  cordova/
-    config.xml
-    package.json
-    www/
-      index.html
-      ... exported game files ...
-```
+1. Open the repository Actions tab.
+2. Run **GDevelop Android APK** on `main`.
+3. Download `LAST-ZONE-GDevelop-Android-APK` from a successful run.
 
-Do not place only the GDevelop editor project JSON here; the Android workflow requires the complete Cordova export.
+No manually committed Cordova export or API key is required.
 
-## Android build
-After committing the complete export to `main`, run **GDevelop Android APK** from GitHub Actions. The output artifact is `LAST-ZONE-GDevelop-Android-APK`.
+## Open the project
+Open GDevelop 5 and import `GDevelop/game.json`.
 
-This produces a debug APK for testing. It is not a Play Store release.
-
-## Migration note
-Godot scenes and GDScript are not directly compatible with GDevelop. Recreate the game logic using GDevelop scenes, objects, behaviors, and events. The APK workflow is ready, but it cannot build until the actual GDevelop export is added.
+## Current status
+The committed project is a minimal starter scene containing the LAST-ZONE title and status text. It verifies the GDevelop project/export pipeline; it is not yet the completed 3D exploration game. Gameplay, assets, touch controls, and device performance testing remain to be developed.
