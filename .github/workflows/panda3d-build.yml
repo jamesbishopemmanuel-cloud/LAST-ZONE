@@ -1,4 +1,4 @@
-name: Panda3D Desktop Build
+name: Panda3D Android APK
 
 on:
   workflow_dispatch:
@@ -13,44 +13,70 @@ permissions:
   contents: read
 
 concurrency:
-  group: panda3d-build-${{ github.ref }}
+  group: panda3d-android-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-linux:
-    name: Package Panda3D Linux application
+  build-android:
+    name: Build LAST-ZONE Panda3D Android ARM64 APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout engine-experiments
+      - name: Checkout LAST-ZONE
         uses: actions/checkout@v4
         with:
           ref: engine-experiments
 
-      - name: Set up Python
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python 3.13
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
           cache: pip
           cache-dependency-path: Panda3D/requirements.txt
 
-      - name: Install build dependencies
-        working-directory: Panda3D
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;29.0.14206865"
+
+      - name: Install Panda3D 1.11 build tools
         run: |
           python -m pip install --upgrade pip setuptools wheel
-          python -m pip install -r requirements.txt
+          python -m pip install --pre --extra-index-url https://archive.panda3d.org/ panda3d
+          python -c "from direct.dist.commands import build_apps; print('Panda3D Android build tools ready')"
 
-      - name: Check Python syntax
+      - name: Build Android App Bundle
         working-directory: Panda3D
-        run: python -m compileall -q main.py setup.py
+        env:
+          ANDROID_SDK_ROOT: \${{ env.ANDROID_HOME }}
+        run: |
+          python setup.py bdist_apps
+          AAB="$(find dist -maxdepth 1 -type f -name '*.aab' -print -quit)"
+          test -n "$AAB" || { echo "::error::Panda3D did not produce an Android App Bundle"; find . -maxdepth 3 -type f; exit 1; }
+          echo "AAB_PATH=$AAB" >> "$GITHUB_ENV"
 
-      - name: Build standalone Linux application
+      - name: Convert App Bundle to installable universal APK
         working-directory: Panda3D
-        run: python setup.py bdist_apps
+        run: |
+          curl -fsSL https://api.github.com/repos/google/bundletool/releases/latest -o bundletool-release.json
+          BUNDLETOOL_URL="$(python -c "import json; d=json.load(open('bundletool-release.json')); print(next(a['browser_download_url'] for a in d['assets'] if a['name'].startswith('bundletool-all-') and a['name'].endswith('.jar')))" )"
+          curl -fL "$BUNDLETOOL_URL" -o bundletool.jar
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LAST-ZONE, OU=Development, O=LAST-ZONE, L=Unknown, ST=Unknown, C=NG"
+          java -jar bundletool.jar build-apks --bundle "$AAB_PATH" --output LAST-ZONE.apks --mode universal --ks debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --overwrite
+          mkdir -p apk-output
+          unzip -p LAST-ZONE.apks universal.apk > apk-output/LAST-ZONE-Panda3D-ARM64.apk
+          test -s apk-output/LAST-ZONE-Panda3D-ARM64.apk
+          unzip -t apk-output/LAST-ZONE-Panda3D-ARM64.apk
 
-      - name: Upload packaged application
+      - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: LAST-ZONE-Panda3D-Linux
-          path: Panda3D/dist/*
+          name: LAST-ZONE-Panda3D-Android-ARM64-APK
+          path: Panda3D/apk-output/LAST-ZONE-Panda3D-ARM64.apk
           if-no-files-found: error
           retention-days: 14
