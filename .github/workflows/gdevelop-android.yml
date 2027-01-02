@@ -27,16 +27,19 @@ jobs:
           ref: engine-experiments
 
       - name: Verify GDevelop Cordova export exists
-        working-directory: GDevelop/cordova
         run: |
-          test -f config.xml || {
-            echo "::error::GDevelop/cordova/config.xml is missing. In GDevelop, export using Build Manually > Mobile > Android, then place the complete Cordova export in GDevelop/cordova/."
+          if [ ! -d GDevelop/cordova ]; then
+            echo "::error::GDevelop/cordova directory is missing. Export the project from GDevelop using Build Manually > Mobile > Android, then commit the complete Cordova export into GDevelop/cordova/."
             exit 1
-          }
-          test -f package.json || {
-            echo "::error::GDevelop/cordova/package.json is missing. Export the complete Cordova project from GDevelop."
+          fi
+          if [ ! -f GDevelop/cordova/config.xml ]; then
+            echo "::error::GDevelop/cordova/config.xml is missing. Commit the complete GDevelop Cordova export into GDevelop/cordova/."
             exit 1
-          }
+          fi
+          if [ ! -f GDevelop/cordova/package.json ]; then
+            echo "::error::GDevelop/cordova/package.json is missing. Commit the complete GDevelop Cordova export into GDevelop/cordova/."
+            exit 1
+          fi
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
